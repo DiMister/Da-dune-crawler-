@@ -6,7 +6,6 @@
 #include <ESP32Servo.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include "face-bitmaps.h"
 #include "movement-sequences.h"
 #include "captive-portal.h"
 
@@ -49,20 +48,6 @@ WebServer server(80);
 
 // Global state for animations
 String currentCommand = "";
-String currentFaceName = "default";
-const unsigned char* const* currentFaceFrames = nullptr;
-uint8_t currentFaceFrameCount = 0;
-uint8_t currentFaceFrameIndex = 0;
-unsigned long lastFaceFrameMs = 0;
-int faceFps = 8;
-FaceAnimMode currentFaceMode = FACE_ANIM_LOOP;
-int8_t faceFrameDirection = 1;
-bool faceAnimFinished = false;
-int currentFaceFps = 0;
-bool idleActive = false;
-bool idleBlinkActive = false;
-unsigned long nextIdleBlinkMs = 0;
-uint8_t idleBlinkRepeatsLeft = 0;
 
 // WiFi Info Scrolling
 unsigned long lastInputTime = 0;
@@ -118,91 +103,9 @@ int frameDelay = 100;
 int walkCycles = 10;
 int motorCurrentDelay = 20; // ms delay between motor movements to prevent over-current
 
-struct FaceEntry {
-  const char* name;
-  const unsigned char* const* frames;
-  uint8_t maxFrames;
-};
-
-static const uint8_t MAX_FACE_FRAMES = 6;
-
-#define MAKE_FACE_FRAMES(name) \
-  const unsigned char* const face_##name##_frames[] = { \
-    epd_bitmap_##name, epd_bitmap_##name##_1, epd_bitmap_##name##_2, \
-    epd_bitmap_##name##_3, epd_bitmap_##name##_4, epd_bitmap_##name##_5 \
-  };
-
-#define X(name) MAKE_FACE_FRAMES(name)
-FACE_LIST
-#undef X
-#undef MAKE_FACE_FRAMES
-
-const FaceEntry faceEntries[] = {
-#define X(name) { #name, face_##name##_frames, MAX_FACE_FRAMES },
-  FACE_LIST
-#undef X
-  { "default", face_defualt_frames, MAX_FACE_FRAMES }
-};
-
-struct FaceFpsEntry {
-  const char* name;
-  uint8_t fps;
-};
-
-const FaceFpsEntry faceFpsEntries[] = {
-  { "walk", 1 },
-  { "rest", 1 },
-  { "swim", 1 },
-  { "dance", 1 },
-  { "wave", 1 },
-  { "point", 5 },
-  { "stand", 1 },
-  { "cute", 1 },
-  { "pushup", 1 },
-  { "freaky", 1 },
-  { "bow", 1 },
-  { "worm", 1 },
-  { "shake", 1 },
-  { "shrug", 1 },
-  { "dead", 2 },
-  { "crab", 1 },
-  { "idle", 1 },
-  { "idle_blink", 7 },
-  { "default", 1 },
-  // Conversational faces (manually controlled by Python - no auto-animation)
-  { "happy", 1 },
-  { "talk_happy", 1 },
-  { "sad", 1 },
-  { "talk_sad", 1 },
-  { "angry", 1 },
-  { "talk_angry", 1 },
-  { "surprised", 1 },
-  { "talk_surprised", 1 },
-  { "sleepy", 1 },
-  { "talk_sleepy", 1 },
-  { "love", 1 },
-  { "talk_love", 1 },
-  { "excited", 1 },
-  { "talk_excited", 1 },
-  { "confused", 1 },
-  { "talk_confused", 1 },
-  { "thinking", 1 },
-  { "talk_thinking", 1 },
-};
-
-
 // Prototypes
 void setServoAngle(uint8_t channel, int angle);
-void updateFaceBitmap(const unsigned char* bitmap);
-void setFace(const String& faceName);
-void setFaceMode(FaceAnimMode mode);
-void setFaceWithMode(const String& faceName, FaceAnimMode mode);
-void updateAnimatedFace();
-void delayWithFace(unsigned long ms);
-void enterIdle();
-void exitIdle();
-void updateIdleBlink();
-int getFaceFpsForName(const String& faceName);
+void delayServicing(unsigned long ms);
 bool pressingCheck(String cmd, int ms);
 void handleGetSettings();
 void handleSetSettings();
@@ -232,13 +135,11 @@ void handleCommandWeb() {
   if (server.hasArg("pose")) {
     currentCommand = server.arg("pose");
     recordInput();
-    exitIdle();
     server.send(200, "text/plain", "OK"); 
   } 
   else if (server.hasArg("go")) {
     currentCommand = server.arg("go");
     recordInput();
-    exitIdle();
     server.send(200, "text/plain", "OK");
   } 
   else if (server.hasArg("stop")) {
@@ -271,8 +172,7 @@ void handleGetSettings() {
   String json = "{";
   json += "\"frameDelay\":" + String(frameDelay) + ",";
   json += "\"walkCycles\":" + String(walkCycles) + ",";
-  json += "\"motorCurrentDelay\":" + String(motorCurrentDelay) + ",";
-  json += "\"faceFps\":" + String(faceFps);
+  json += "\"motorCurrentDelay\":" + String(motorCurrentDelay);
   json += "}";
   server.send(200, "application/json", json);
 }
@@ -281,7 +181,6 @@ void handleSetSettings() {
   if (server.hasArg("frameDelay")) frameDelay = server.arg("frameDelay").toInt();
   if (server.hasArg("walkCycles")) walkCycles = server.arg("walkCycles").toInt();
   if (server.hasArg("motorCurrentDelay")) motorCurrentDelay = server.arg("motorCurrentDelay").toInt();
-  if (server.hasArg("faceFps")) faceFps = (int)max(1L, server.arg("faceFps").toInt());
   server.send(200, "text/plain", "OK");
 }
 
@@ -289,7 +188,6 @@ void handleSetSettings() {
 void handleGetStatus() {
   String json = "{";
   json += "\"currentCommand\":\"" + currentCommand + "\",";
-  json += "\"currentFace\":\"" + currentFaceName + "\",";
   json += "\"networkConnected\":" + String(networkConnected ? "true" : "false") + ",";
   json += "\"apIP\":\"" + WiFi.softAPIP().toString() + "\"";
   if (networkConnected) {
@@ -310,70 +208,31 @@ void handleApiCommand() {
   
   Serial.println("API Command received:");
   Serial.println(body);
-  
-  // Check for face-only command (no movement)
-  int faceOnlyStart = body.indexOf("\"face\":\"");
-  if (faceOnlyStart == -1) {
-    faceOnlyStart = body.indexOf("\"face\": \"");
+
+  int cmdStart = body.indexOf("\"command\":\"");
+  if (cmdStart == -1) {
+    cmdStart = body.indexOf("\"command\": \"");
   }
-  
-  // If we have a face but no command field, it's face-only
-  bool faceOnly = (faceOnlyStart > 0 && body.indexOf("\"command\":") == -1 && body.indexOf("\"command\": ") == -1);
-  
-  String command = "";
-  String face = "";
-  
-  // Parse face
-  if (faceOnlyStart > 0) {
-    faceOnlyStart = body.indexOf("\"", faceOnlyStart + 6) + 1;
-    int faceEnd = body.indexOf("\"", faceOnlyStart);
-    if (faceEnd > faceOnlyStart) {
-      face = body.substring(faceOnlyStart, faceEnd);
-      Serial.print("Parsed face: ");
-      Serial.println(face);
-    }
-  }
-  
-  // Parse command (if not face-only)
-  if (!faceOnly) {
-    int cmdStart = body.indexOf("\"command\":\"");
-    if (cmdStart == -1) {
-      cmdStart = body.indexOf("\"command\": \"");
-    }
-    
-    if (cmdStart == -1) {
-      Serial.println("Error: command field not found");
-      server.send(400, "application/json", "{\"error\":\"Missing command field\"}");
-      return;
-    }
-    
-    cmdStart = body.indexOf("\"", cmdStart + 10) + 1;
-    int cmdEnd = body.indexOf("\"", cmdStart);
-    
-    if (cmdEnd <= cmdStart) {
-      Serial.println("Error: invalid command format");
-      server.send(400, "application/json", "{\"error\":\"Invalid command format\"}");
-      return;
-    }
-    
-    command = body.substring(cmdStart, cmdEnd);
-    Serial.print("Parsed command: ");
-    Serial.println(command);
-  }
-  
-  // Set face if provided
-  if (face.length() > 0) {
-    setFace(face);
-  }
-  
-  // If face-only, just acknowledge
-  if (faceOnly) {
-    recordInput();
-    server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Face updated\"}");
+
+  if (cmdStart == -1) {
+    Serial.println("Error: command field not found");
+    server.send(400, "application/json", "{\"error\":\"Missing command field\"}");
     return;
   }
-  
-  // Execute command
+
+  cmdStart = body.indexOf("\"", cmdStart + 10) + 1;
+  int cmdEnd = body.indexOf("\"", cmdStart);
+
+  if (cmdEnd <= cmdStart) {
+    Serial.println("Error: invalid command format");
+    server.send(400, "application/json", "{\"error\":\"Invalid command format\"}");
+    return;
+  }
+
+  String command = body.substring(cmdStart, cmdEnd);
+  Serial.print("Parsed command: ");
+  Serial.println(command);
+
   if (command == "stop") {
     currentCommand = "";
     recordInput();
@@ -381,7 +240,6 @@ void handleApiCommand() {
   } else {
     currentCommand = command;
     recordInput();
-    exitIdle();
     server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Command executed\"}");
   }
 }
@@ -650,8 +508,7 @@ void handleNotFound() {
 
 void setup() {
   Serial.begin(115200);
-  randomSeed(micros());
-  
+
   // I2C Init for ESP32
   Wire.begin(I2C_SDA, I2C_SCL);
 
@@ -742,10 +599,10 @@ void setup() {
     servos[i].attach(servoPins[i], 732, 2929);
   }
   delay(10);
-  
-  // Show rest face on startup without moving motors
-  setFace("rest");
-  
+
+  display.clearDisplay();
+  display.display();
+
   Serial.println(F("HTTP server & Captive Portal started."));
 }
 
@@ -755,8 +612,6 @@ void loop() {
   
   server.handleClient();
   updateWifiSetup();
-  updateAnimatedFace();
-  updateIdleBlink();
   updateWifiInfoScroll();
 
   if (currentCommand != "") {
@@ -766,7 +621,7 @@ void loop() {
     else if (cmd == "left") runTurnLeft();
     else if (cmd == "right") runTurnRight();
     else if (cmd == "rest") { runRestPose(); if (currentCommand == "rest") currentCommand = ""; }
-    else if (cmd == "stand") { runStandPose(1); if (currentCommand == "stand") currentCommand = ""; }
+    else if (cmd == "stand") { runStandPose(); if (currentCommand == "stand") currentCommand = ""; }
     else if (cmd == "wave") runWavePose();
     else if (cmd == "dance") runDancePose();
     else if (cmd == "swim") runSwimPose();
@@ -797,7 +652,7 @@ void loop() {
         else if(strcmp(command_buffer, "rn tl") == 0) { currentCommand = "left"; runTurnLeft(); currentCommand = ""; }
         else if(strcmp(command_buffer, "rn tr") == 0) { currentCommand = "right"; runTurnRight(); currentCommand = ""; }
         else if(strcmp(command_buffer, "run rest") == 0 || strcmp(command_buffer, "rn rs") == 0) runRestPose();
-        else if(strcmp(command_buffer, "run stand") == 0 || strcmp(command_buffer, "rn st") == 0) runStandPose(1);
+        else if(strcmp(command_buffer, "run stand") == 0 || strcmp(command_buffer, "rn st") == 0) runStandPose();
         else if(strcmp(command_buffer, "rn wv") == 0) { currentCommand = "wave"; runWavePose(); }
         else if(strcmp(command_buffer, "rn dn") == 0) { currentCommand = "dance"; runDancePose(); }
         else if(strcmp(command_buffer, "rn sw") == 0) { currentCommand = "swim"; runSwimPose(); }
@@ -811,17 +666,6 @@ void loop() {
         else if(strcmp(command_buffer, "rn sg") == 0) { currentCommand = "shrug"; runShrugPose(); }
         else if(strcmp(command_buffer, "rn dd") == 0) { currentCommand = "dead"; runDeadPose(); }
         else if(strcmp(command_buffer, "rn cb") == 0) { currentCommand = "crab"; runCrabPose(); }
-        else if (strncmp(command_buffer, "face ", 5) == 0 || strncmp(command_buffer, "fc ", 3) == 0) {
-          const char* faceName = (command_buffer[1] == 'c') ? command_buffer + 3 : command_buffer + 5;
-          if (strlen(faceName) > 0) {
-            currentCommand = "";
-            setFace(String(faceName));
-            Serial.print("Face set to ");
-            Serial.println(faceName);
-          } else {
-            Serial.println("Usage: face <name>");
-          }
-        }
         else if (strcmp(command_buffer, "subtrim") == 0 || strcmp(command_buffer, "st") == 0) {
           Serial.println("Subtrim values:");
           for (int i = 0; i < 8; i++) {
@@ -883,176 +727,22 @@ void loop() {
   }
 }
 
-// Function to update the robot's face
-void updateFaceBitmap(const unsigned char* bitmap) {
-  display.clearDisplay();
-  display.drawBitmap(0, 0, bitmap, 128, 64, SSD1306_WHITE);
-  display.display();
-}
-
-uint8_t countFrames(const unsigned char* const* frames, uint8_t maxFrames) {
-  if (frames == nullptr || frames[0] == nullptr) return 0;
-  uint8_t count = 0;
-  for (uint8_t i = 0; i < maxFrames; i++) {
-    if (frames[i] == nullptr) break;
-    count++;
-  }
-  return count;
-}
-
-void setFace(const String& faceName) {
-  if (faceName == currentFaceName && currentFaceFrames != nullptr) return;
-
-  currentFaceName = faceName;
-  currentFaceFrameIndex = 0;
-  lastFaceFrameMs = 0;
-  faceFrameDirection = 1;
-  faceAnimFinished = false;
-  currentFaceFps = getFaceFpsForName(faceName);
-
-  currentFaceFrames = face_defualt_frames;
-  currentFaceFrameCount = countFrames(face_defualt_frames, MAX_FACE_FRAMES);
-
-  for (size_t i = 0; i < (sizeof(faceEntries) / sizeof(faceEntries[0])); i++) {
-    if (faceName.equalsIgnoreCase(faceEntries[i].name)) {
-      currentFaceFrames = faceEntries[i].frames;
-      currentFaceFrameCount = countFrames(faceEntries[i].frames, faceEntries[i].maxFrames);
-      break;
-    }
-  }
-
-  if (currentFaceFrameCount == 0) {
-    currentFaceFrames = face_defualt_frames;
-    currentFaceFrameCount = countFrames(face_defualt_frames, MAX_FACE_FRAMES);
-    currentFaceName = "default";
-    currentFaceFps = getFaceFpsForName(currentFaceName);
-  }
-
-  if (currentFaceFrameCount > 0 && currentFaceFrames[0] != nullptr) {
-    updateFaceBitmap(currentFaceFrames[0]);
-  }
-}
-
-void setFaceMode(FaceAnimMode mode) {
-  currentFaceMode = mode;
-  faceFrameDirection = 1;
-  faceAnimFinished = false;
-}
-
-void setFaceWithMode(const String& faceName, FaceAnimMode mode) {
-  setFaceMode(mode);
-  setFace(faceName);
-}
-
-int getFaceFpsForName(const String& faceName) {
-  for (size_t i = 0; i < (sizeof(faceFpsEntries) / sizeof(faceFpsEntries[0])); i++) {
-    if (faceName.equalsIgnoreCase(faceFpsEntries[i].name)) {
-      return faceFpsEntries[i].fps;
-    }
-  }
-  return faceFps;
-}
-
-void updateAnimatedFace() {
-  if (currentFaceFrames == nullptr || currentFaceFrameCount <= 1) return;
-  if (currentFaceMode == FACE_ANIM_ONCE && faceAnimFinished) return;
-
-  unsigned long now = millis();
-  int fps = max(1, (currentFaceFps > 0 ? currentFaceFps : faceFps));
-  unsigned long interval = 1000UL / fps;
-  if (now - lastFaceFrameMs >= interval) {
-    lastFaceFrameMs = now;
-    if (currentFaceMode == FACE_ANIM_LOOP) {
-      currentFaceFrameIndex = (currentFaceFrameIndex + 1) % currentFaceFrameCount;
-    } else if (currentFaceMode == FACE_ANIM_ONCE) {
-      if (currentFaceFrameIndex + 1 >= currentFaceFrameCount) {
-        currentFaceFrameIndex = currentFaceFrameCount - 1;
-        faceAnimFinished = true;
-      } else {
-        currentFaceFrameIndex++;
-      }
-    } else {
-      if (faceFrameDirection > 0) {
-        if (currentFaceFrameIndex + 1 >= currentFaceFrameCount) {
-          faceFrameDirection = -1;
-          if (currentFaceFrameIndex > 0) currentFaceFrameIndex--;
-        } else {
-          currentFaceFrameIndex++;
-        }
-      } else {
-        if (currentFaceFrameIndex == 0) {
-          faceFrameDirection = 1;
-          if (currentFaceFrameCount > 1) currentFaceFrameIndex++;
-        } else {
-          currentFaceFrameIndex--;
-        }
-      }
-    }
-    updateFaceBitmap(currentFaceFrames[currentFaceFrameIndex]);
-  }
-}
-
-void delayWithFace(unsigned long ms) {
+// Keep the web server and captive portal alive during pose delays.
+void delayServicing(unsigned long ms) {
   unsigned long start = millis();
   while (millis() - start < ms) {
-    updateAnimatedFace();
     server.handleClient();
     dnsServer.processNextRequest();
     delay(5);
   }
 }
 
-void scheduleNextIdleBlink(unsigned long minMs, unsigned long maxMs) {
-  unsigned long now = millis();
-  unsigned long interval = (unsigned long)random(minMs, maxMs);
-  nextIdleBlinkMs = now + interval;
-}
-
-void enterIdle() {
-  idleActive = true;
-  idleBlinkActive = false;
-  idleBlinkRepeatsLeft = 0;
-  setFaceWithMode("idle", FACE_ANIM_BOOMERANG);
-  scheduleNextIdleBlink(3000, 7000);
-}
-
-void exitIdle() {
-  idleActive = false;
-  idleBlinkActive = false;
-}
-
-void updateIdleBlink() {
-  if (!idleActive) return;
-
-  if (!idleBlinkActive) {
-    if (millis() >= nextIdleBlinkMs) {
-      idleBlinkActive = true;
-      if (idleBlinkRepeatsLeft == 0 && random(0, 100) < 30) {
-        idleBlinkRepeatsLeft = 1; // double blink
-      }
-      setFaceWithMode("idle_blink", FACE_ANIM_ONCE);
-    }
-    return;
-  }
-
-  if (currentFaceMode == FACE_ANIM_ONCE && faceAnimFinished) {
-    idleBlinkActive = false;
-    setFaceWithMode("idle", FACE_ANIM_BOOMERANG);
-    if (idleBlinkRepeatsLeft > 0) {
-      idleBlinkRepeatsLeft--;
-      scheduleNextIdleBlink(120, 220);
-    } else {
-      scheduleNextIdleBlink(3000, 7000);
-    }
-  }
-}
-
 // ====== HELPERS ======
-void setServoAngle(uint8_t channel, int angle) { 
+void setServoAngle(uint8_t channel, int angle) {
   if (channel < 8) {
     int adjustedAngle = constrain(angle + servoSubtrim[channel], 0, 180);
     servos[channel].write(adjustedAngle);
-    delayWithFace(motorCurrentDelay);
+    delayServicing(motorCurrentDelay);
   }
 }
 
@@ -1061,9 +751,8 @@ bool pressingCheck(String cmd, int ms) {
   while (millis() - start < ms) {
     server.handleClient();
     dnsServer.processNextRequest();
-    updateAnimatedFace();
     if (currentCommand != cmd) {
-      runStandPose(1);
+      runStandPose();
       return false;
     }
     yield();
@@ -1084,10 +773,8 @@ void updateWifiInfoScroll() {
   if (firstInputReceived) {
     if (showingWifiInfo) {
       showingWifiInfo = false;
-      // Restore the current face
-      if (currentFaceFrames != nullptr && currentFaceFrameCount > 0) {
-        updateFaceBitmap(currentFaceFrames[currentFaceFrameIndex]);
-      }
+      display.clearDisplay();
+      display.display();
     }
     return;
   }
@@ -1107,17 +794,8 @@ void updateWifiInfoScroll() {
   if (now - lastWifiScrollMs >= 150) {
     lastWifiScrollMs = now;
     
-    // Clear and redraw with current face in background
     display.clearDisplay();
-    
-    // Draw the face bitmap in the background
-    if (currentFaceFrames != nullptr && currentFaceFrameCount > 0) {
-      display.drawBitmap(0, 0, currentFaceFrames[currentFaceFrameIndex], 128, 64, SSD1306_WHITE);
-    }
-    
-    // Draw black bar for text background on top row
-    display.fillRect(0, 0, 128, 10, SSD1306_BLACK);
-    
+
     // Draw scrolling text
     display.setTextSize(1);
     display.setTextColor(SSD1306_WHITE);

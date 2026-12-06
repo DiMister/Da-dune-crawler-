@@ -27,28 +27,18 @@ inline int servoNameToIndex(const String& servo) {
   return -1;
 }
 
-enum FaceAnimMode : uint8_t {
-  FACE_ANIM_LOOP = 0,
-  FACE_ANIM_ONCE = 1,
-  FACE_ANIM_BOOMERANG = 2
-};
-
 // External globals and helpers used by movement/pose sequences
 extern int frameDelay;
 extern int walkCycles;
 extern String currentCommand;
 
 extern void setServoAngle(uint8_t channel, int angle);
-extern void setFace(const String& faceName);
-extern void setFaceMode(FaceAnimMode mode);
-extern void setFaceWithMode(const String& faceName, FaceAnimMode mode);
-extern void delayWithFace(unsigned long ms);
-extern void enterIdle();
+extern void delayServicing(unsigned long ms);
 extern bool pressingCheck(String cmd, int ms);
 
 // Pose/animation prototypes
 void runRestPose();
-void runStandPose(int face = 1);
+void runStandPose();
 void runWavePose();
 void runDancePose();
 void runSwimPose();
@@ -70,13 +60,11 @@ void runTurnRight();
 // ====== POSES ======
 inline void runRestPose() { 
   Serial.println(F("REST")); 
-  setFaceWithMode("rest", FACE_ANIM_BOOMERANG); 
   for (int i = 0; i < 8; i++) setServoAngle(i, 90); 
 }
 
-inline void runStandPose(int face) { 
+inline void runStandPose() { 
   Serial.println(F("STAND")); 
-  if (face == 1) setFaceWithMode("stand", FACE_ANIM_ONCE); 
   setServoAngle(R1, 135); 
   setServoAngle(R2, 45); 
   setServoAngle(L1, 45); 
@@ -85,102 +73,95 @@ inline void runStandPose(int face) {
   setServoAngle(R3, 180); 
   setServoAngle(L3, 0); 
   setServoAngle(L4, 180); 
-  if (face == 1) enterIdle();
 }
 
 inline void runWavePose() { 
   Serial.println(F("WAVE")); 
-  setFaceWithMode("wave", FACE_ANIM_ONCE); 
-  runStandPose(0); 
-  delayWithFace(200);
+  runStandPose(); 
+  delayServicing(200);
   setServoAngle(R4, 80); setServoAngle(L3, 180); 
   setServoAngle(L2, 90); setServoAngle(R1, 100); 
-  delayWithFace(200);
+  delayServicing(200);
   setServoAngle(L3, 180); 
-  delayWithFace(300); 
+  delayServicing(300); 
   for (int i = 0; i < 4; i++) { 
-    setServoAngle(L3, 180); delayWithFace(300); 
-    setServoAngle(L3, 100); delayWithFace(300); 
+    setServoAngle(L3, 180); delayServicing(300); 
+    setServoAngle(L3, 100); delayServicing(300); 
   } 
-  runStandPose(1); 
+  runStandPose(); 
   if (currentCommand == "wave") currentCommand = "";
 }
 
 inline void runDancePose() { 
   Serial.println(F("DANCE")); 
-  setFaceWithMode("dance", FACE_ANIM_LOOP); 
   setServoAngle(R1, 90); setServoAngle(R2, 90); 
   setServoAngle(L1, 90); setServoAngle(L2, 90); 
   setServoAngle(R4, 160); setServoAngle(R3, 160); 
   setServoAngle(L3, 10); setServoAngle(L4, 10); 
-  delayWithFace(300); 
+  delayServicing(300); 
   for (int i = 0; i < 5; i++) { 
     setServoAngle(R4, 115); setServoAngle(R3, 115); 
     setServoAngle(L3, 10); setServoAngle(L4, 10); 
-    delayWithFace(300); 
+    delayServicing(300); 
     setServoAngle(R4, 160); setServoAngle(R3, 160); 
     setServoAngle(L3, 65); setServoAngle(L4, 65); 
-    delayWithFace(300); 
+    delayServicing(300); 
   } 
-  runStandPose(1); 
+  runStandPose(); 
   if (currentCommand == "dance") currentCommand = "";
 }
 
 inline void runSwimPose() { 
   Serial.println(F("SWIM")); 
-  setFaceWithMode("swim", FACE_ANIM_ONCE); 
   for (int i = 0; i < 8; i++) setServoAngle(i, 90); 
   for (int i = 0; i < 4; i++) { 
     setServoAngle(R1, 135); setServoAngle(R2, 45); 
     setServoAngle(L1, 45); setServoAngle(L2, 135); 
-    delayWithFace(400); 
+    delayServicing(400); 
     setServoAngle(R1, 90); setServoAngle(R2, 90); 
     setServoAngle(L1, 90); setServoAngle(L2, 90); 
-    delayWithFace(400); 
+    delayServicing(400); 
   } 
-  runStandPose(1); 
+  runStandPose(); 
   if (currentCommand == "swim") currentCommand = "";
 }
 
 inline void runPointPose() { 
   Serial.println(F("POINT")); 
-  setFaceWithMode("point", FACE_ANIM_BOOMERANG); 
   setServoAngle(L2, 90); setServoAngle(R1, 135); 
   setServoAngle(R2, 100); setServoAngle(L4, 180); 
   setServoAngle(L1, 25); setServoAngle(L3, 145);
   setServoAngle(R4, 80); setServoAngle(R3, 170); 
-  delayWithFace(2000); 
-  runStandPose(1); 
+  delayServicing(2000); 
+  runStandPose(); 
   if (currentCommand == "point") currentCommand = "";
 }
 
 inline void runPushupPose() {
   Serial.println(F("PUSHUP"));
-  setFaceWithMode("pushup", FACE_ANIM_ONCE);
-  runStandPose(0); 
-  delayWithFace(200);
+  runStandPose(); 
+  delayServicing(200);
   setServoAngle(L1, 0);
   setServoAngle(R1, 180);
   setServoAngle(L3, 90);
   setServoAngle(R3, 90);
-  delayWithFace(500);
+  delayServicing(500);
   for (int i = 0; i < 4; i++) {
     setServoAngle(L3, 0);
     setServoAngle(R3, 180);
-    delayWithFace(600);
+    delayServicing(600);
     setServoAngle(L3, 90);
     setServoAngle(R3, 90);
-    delayWithFace(500);
+    delayServicing(500);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "pushup") currentCommand = "";
 }
 
 inline void runBowPose() {
   Serial.println(F("BOW"));
-  setFaceWithMode("bow", FACE_ANIM_ONCE);
-  runStandPose(0); 
-  delayWithFace(200);
+  runStandPose(); 
+  delayServicing(200);
   setServoAngle(L1, 0);
   setServoAngle(R1, 180);
   setServoAngle(L3, 0);
@@ -189,19 +170,18 @@ inline void runBowPose() {
   setServoAngle(R2, 0);
   setServoAngle(R4, 0);
   setServoAngle(L4, 180);
-  delayWithFace(600);
+  delayServicing(600);
   setServoAngle(L3, 90);
   setServoAngle(R3, 90);
-  delayWithFace(3000);
-  runStandPose(1);
+  delayServicing(3000);
+  runStandPose();
   if (currentCommand == "bow") currentCommand = "";
 }
 
 inline void runCutePose() {
   Serial.println(F("CUTE"));
-  setFaceWithMode("cute", FACE_ANIM_ONCE);
-  runStandPose(0); 
-  delayWithFace(200);
+  runStandPose(); 
+  delayServicing(200);
   setServoAngle(L2, 160);
   setServoAngle(R2, 20);
   setServoAngle(R4, 180);
@@ -211,114 +191,107 @@ inline void runCutePose() {
   setServoAngle(R1, 180);
   setServoAngle(L3, 180);
   setServoAngle(R3, 0);
-  delayWithFace(200);
+  delayServicing(200);
   for (int i = 0; i < 5; i++) {
     setServoAngle(R4, 180);
     setServoAngle(L4, 45);
-    delayWithFace(300);
+    delayServicing(300);
     setServoAngle(R4, 135);
     setServoAngle(L4, 0);
-    delayWithFace(300);
+    delayServicing(300);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "cute") currentCommand = "";
 }
 
 inline void runFreakyPose() {
   Serial.println(F("FREAKY"));
-  setFaceWithMode("freaky", FACE_ANIM_ONCE);
-  runStandPose(0); 
-  delayWithFace(200);
+  runStandPose(); 
+  delayServicing(200);
   setServoAngle(L1, 0);
   setServoAngle(R1, 180);
   setServoAngle(L2, 180);
   setServoAngle(R2, 0);
   setServoAngle(R4, 90);
   setServoAngle(R3, 0);
-  delayWithFace(200);
+  delayServicing(200);
   for (int i = 0; i < 3; i++) {
     setServoAngle(R3, 25);
-    delayWithFace(400);
+    delayServicing(400);
     setServoAngle(R3, 0);
-    delayWithFace(400);
+    delayServicing(400);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "freaky") currentCommand = "";
 }
 
 inline void runWormPose() {
   Serial.println(F("WORM"));
-  setFaceWithMode("worm", FACE_ANIM_ONCE);
-  runStandPose(0);
-  delayWithFace(200);
+  runStandPose();
+  delayServicing(200);
   setServoAngle(R1, 180); setServoAngle(R2, 0); setServoAngle(L1, 0); setServoAngle(L2, 180);
   setServoAngle(R4, 90); setServoAngle(R3, 90); setServoAngle(L3, 90); setServoAngle(L4, 90);
-  delayWithFace(200);
+  delayServicing(200);
   for(int i=0; i<5; i++) {
     setServoAngle(R3, 45); setServoAngle(L3, 135); setServoAngle(R4, 45); setServoAngle(L4, 135);
-    delayWithFace(300);
+    delayServicing(300);
     setServoAngle(R3, 135); setServoAngle(L3, 45); setServoAngle(R4, 135); setServoAngle(L4, 45);
-    delayWithFace(300);
+    delayServicing(300);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "worm") currentCommand = "";
 }
 
 inline void runShakePose() {
   Serial.println(F("SHAKE"));
-  setFaceWithMode("shake", FACE_ANIM_ONCE);
-  runStandPose(0);
-  delayWithFace(200);
+  runStandPose();
+  delayServicing(200);
   setServoAngle(R1, 135); setServoAngle(L1, 45); setServoAngle(L3, 90); setServoAngle(R3, 90);
   setServoAngle(L2, 90); setServoAngle(R2, 90);
-  delayWithFace(200);
+  delayServicing(200);
   for(int i=0; i<5; i++) {
     setServoAngle(R4, 45); setServoAngle(L4, 135);
-    delayWithFace(300);
+    delayServicing(300);
     setServoAngle(R4, 0); setServoAngle(L4, 180);
-    delayWithFace(300);
+    delayServicing(300);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "shake") currentCommand = "";
 }
 
 inline void runShrugPose() {
   Serial.println(F("SHRUG"));
-  runStandPose(0);
-  setFaceWithMode("dead", FACE_ANIM_ONCE);
-  delayWithFace(200);
+  runStandPose();
+  delayServicing(200);
   setServoAngle(R3, 90); setServoAngle(R4, 90); setServoAngle(L3, 90); setServoAngle(L4, 90);
-  delayWithFace(1000);
-  setFaceWithMode("shrug", FACE_ANIM_ONCE);
+  delayServicing(1000);
   setServoAngle(R3, 0); setServoAngle(R4, 180); setServoAngle(L3, 180); setServoAngle(L4, 0);
-  delayWithFace(1500);
-  runStandPose(1);
+  delayServicing(1500);
+  runStandPose();
   if (currentCommand == "shrug") currentCommand = "";
 }
 
 inline void runDeadPose() {
   Serial.println(F("DEAD"));
-  runStandPose(0);
-  setFaceWithMode("dead", FACE_ANIM_BOOMERANG);
-  delayWithFace(200);
+  runStandPose();
+  delayServicing(200);
   setServoAngle(R3, 90); setServoAngle(R4, 90); setServoAngle(L3, 90); setServoAngle(L4, 90);
   if (currentCommand == "dead") currentCommand = "";
 }
 
 inline void runCrabPose() {
   Serial.println(F("CRAB"));
-  setFaceWithMode("crab", FACE_ANIM_ONCE);
-  runStandPose(0);
-  delayWithFace(200);
+  runStandPose();
+  delayServicing(200);
   setServoAngle(R1, 90); setServoAngle(R2, 90); setServoAngle(L1, 90); setServoAngle(L2, 90);
   setServoAngle(R4, 0); setServoAngle(R3, 180); setServoAngle(L3, 45); setServoAngle(L4, 135);
   for(int i=0; i<5; i++) {
     setServoAngle(R4, 45); setServoAngle(R3, 135); setServoAngle(L3, 0); setServoAngle(L4, 180);
-    delayWithFace(300);
+    delayServicing(300);
     setServoAngle(R4, 0); setServoAngle(R3, 180); setServoAngle(L3, 45); setServoAngle(L4, 135);
-    delayWithFace(300);
+    delayServicing(300);
   }
-  runStandPose(1);
+  runStandPose();
   if (currentCommand == "crab") currentCommand = "";
 }
 
@@ -327,7 +300,6 @@ inline void runCrabPose() {
 
 inline void runWalkPose() {
   Serial.println(F("WALK FWD ALIVE FAST V5"));
-  setFaceWithMode("walk", FACE_ANIM_LOOP);
 
   if (!pressingCheck("forward", frameDelay)) return;
 
@@ -367,12 +339,11 @@ inline void runWalkPose() {
     if (!pressingCheck("forward", frameDelay)) return;
   }
 
-  runStandPose(1);
+  runStandPose();
 }
 
 inline void runWalkBackward() {
   Serial.println(F("WALK BACK ALIVE FAST V5"));
-  setFaceWithMode("walk", FACE_ANIM_LOOP);
 
   if (!pressingCheck("backward", frameDelay)) return;
 
@@ -410,12 +381,11 @@ inline void runWalkBackward() {
     if (!pressingCheck("backward", frameDelay)) return;
   }
 
-  runStandPose(1);
+  runStandPose();
 }
 
 inline void runTurnLeft() {
   Serial.println(F("TURN LEFT IN PLACE FAST V5"));
-  setFaceWithMode("walk", FACE_ANIM_LOOP);
 
   if (!pressingCheck("left", frameDelay)) return;
 
@@ -453,12 +423,11 @@ inline void runTurnLeft() {
     if (!pressingCheck("left", frameDelay)) return;
   }
 
-  runStandPose(1);
+  runStandPose();
 }
 
 inline void runTurnRight() {
   Serial.println(F("TURN RIGHT IN PLACE FAST V5"));
-  setFaceWithMode("walk", FACE_ANIM_LOOP);
   if (!pressingCheck("right", frameDelay)) return;
 
   setServoAngle(R3, 143);
@@ -493,5 +462,5 @@ inline void runTurnRight() {
     if (!pressingCheck("right", frameDelay)) return;
   }
 
-  runStandPose(1);
+  runStandPose();
 }
