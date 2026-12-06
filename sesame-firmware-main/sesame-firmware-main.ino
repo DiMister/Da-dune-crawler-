@@ -82,17 +82,13 @@ const uint32_t WIFI_SETUP_START_DELAY_MS = 300;  // let the HTTP response flush 
 // If you are using a different board, please adjust the servoPins array accordingly.
 // ======================================================================
 Servo servos[8];
-// Sesame Distro Board V3 Pinout [NEW]
-//const int servoPins[8] = {4, 5, 6, 7, 10, 11, 12, 13};
-
-// Sesame Distro Board V2 Pinout (Legacy)
-//const int servoPins[8] = {4, 5, 6, 7, 15, 16, 17, 18};
-
-// Sesame Distro Board V1 Pinout (Legacy)
-//const int servoPins[8] = {15, 2, 23, 19, 4, 16, 17, 18};
+// Index order is the same on every board (ServoName in movement-sequences.h):
+// R1, R2, L1, L2, R4, R3, L3, L4.
+// R1/L1 are the front sweep joints and R2/L2 the rear sweep joints.
+// Lifts pair with those sweeps: R3 with R1, R4 with R2, L3 with L1, L4 with L2.
 
 // Lolin S2 Mini Pinout
-const int servoPins[8] = {1, 2, 4, 6, 8, 10, 13, 14};
+const int servoPins[8] = {3, 5, 7, 9, 11, 12, 16, 18};
 
 // Subtrim values for each servo (offset in degrees)
 int8_t servoSubtrim[8] = {0, 0, 0, 0, 0, 0, 0, 0};
