@@ -135,7 +135,7 @@ The firmware is split into several key files to keep the logic organized and ass
 - **[sesame-firmware-main.ino](sesame-firmware-main.ino)**: The main entry point containing the `setup()`, `loop()`, core system logic, network configuration, and API endpoints.
 - **[face-bitmaps.h](face-bitmaps.h)**: A dedicated header for OLED face macros and raw bitmap data. Now includes extensive conversational faces for voice assistant integration.
 - **[movement-sequences.h](movement-sequences.h)**: Definitions for all procedural movement and pose animations.
-- **[captive-portal.h](captive-portal.h)**: Contains the HTML, CSS, and JS for the web-based remote control interface.
+- **[controller/index.html](controller/index.html)**: Laptop drive page for forward, back, left, and right. It calls the board at `http://192.168.4.1` while the laptop is joined to `Sesame-Controller`.
 
 ## Technical Implementation Overview
 

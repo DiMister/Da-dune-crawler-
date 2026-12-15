@@ -2,7 +2,7 @@
 
 Use this once, before the first compile. It installs the command-line toolchain for `sesame-firmware-main/` and pins the ESP32 core and servo library this sketch was written against. Day-to-day compile and upload commands live in the project skill `.cursor/skills/arduino-cli/SKILL.md`.
 
-The sketch stays an `.ino`. Arduino CLI compiles that file the same way the IDE does. The headers next to it (`movement-sequences.h`, `captive-portal.h`) are part of the sketch and must stay in that folder. The folder name and the `.ino` name must both stay `sesame-firmware-main`.
+The sketch stays an `.ino`. Arduino CLI compiles that file the same way the IDE does. The header next to it (`movement-sequences.h`) is part of the sketch and must stay in that folder. The folder name and the `.ino` name must both stay `sesame-firmware-main`.
 
 ## What gets installed
 

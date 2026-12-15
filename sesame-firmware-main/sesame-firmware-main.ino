@@ -1,13 +1,11 @@
 #include <WiFi.h>
 #include <WebServer.h>
-#include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <Wire.h>
 #include <ESP32Servo.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "movement-sequences.h"
-#include "captive-portal.h"
 
 // --- Access Point Configuration ---
 // This is the network the Robot will create
@@ -39,10 +37,6 @@
 #define I2C_SCL 35
 
 
-// DNS Server for Captive Portal
-DNSServer dnsServer;
-const byte DNS_PORT = 53;
-
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 WebServer server(80);
 
@@ -63,8 +57,8 @@ IPAddress networkIP;
 String deviceHostname = "sesame-robot";
 bool mdnsOk = false;
 
-// Runtime WiFi provisioning (web UI) — the connect attempt runs as a state
-// machine driven from loop() so HTTP handlers never block the captive portal.
+// Runtime WiFi provisioning — the connect attempt runs as a state machine
+// driven from loop() so HTTP handlers never block.
 enum WifiSetupState { WIFI_SETUP_IDLE, WIFI_SETUP_QUEUED, WIFI_SETUP_CONNECTING };
 WifiSetupState wifiSetupState = WIFI_SETUP_IDLE;
 String wifiSetupSsid = "";
@@ -122,26 +116,27 @@ void showWifiInfoNow();
 void updateWifiSetup();
 void finishWifiSetup(const String& err);
 
-void handleRoot() {
-  server.send(200, "text/html", index_html);
+void sendCommandResponse(int code, const char* body) {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.send(code, "text/plain", body);
 }
 
 void handleCommandWeb() {
-  // We send 200 OK immediately so the web browser doesn't hang waiting for animation to finish
+  // Answer immediately so the client is not stuck for the length of a gait.
   if (server.hasArg("pose")) {
     currentCommand = server.arg("pose");
     recordInput();
-    server.send(200, "text/plain", "OK"); 
-  } 
+    sendCommandResponse(200, "OK");
+  }
   else if (server.hasArg("go")) {
     currentCommand = server.arg("go");
     recordInput();
-    server.send(200, "text/plain", "OK");
-  } 
+    sendCommandResponse(200, "OK");
+  }
   else if (server.hasArg("stop")) {
     currentCommand = "";
     recordInput();
-    server.send(200, "text/plain", "OK");
+    sendCommandResponse(200, "OK");
   }
   else if (server.hasArg("motor") && server.hasArg("value")) {
     int motorNum = server.arg("motor").toInt();
@@ -150,17 +145,17 @@ void handleCommandWeb() {
     if (motorNum >= 1 && motorNum <= 8 && angle >= 0 && angle <= 180) {
       setServoAngle(motorNum - 1, angle); // Convert 1-based to 0-based index
       recordInput();
-      server.send(200, "text/plain", "OK");
+      sendCommandResponse(200, "OK");
     } else if (servoIdx != -1 && angle >= 0 && angle <= 180) {
       setServoAngle(servoIdx, angle);
       recordInput();
-      server.send(200, "text/plain", "OK");
+      sendCommandResponse(200, "OK");
     } else {
-      server.send(400, "text/plain", "Invalid motor or angle");
+      sendCommandResponse(400, "Invalid motor or angle");
     }
   }
   else {
-    server.send(400, "text/plain", "Bad Args");
+    sendCommandResponse(400, "Bad Args");
   }
 }
 
@@ -286,7 +281,7 @@ void announceNetwork(const String& ssid) {
 // OLED scroll text for AP-only operation (no station connection).
 void setApOnlyInfoText() {
   wifiInfoText = "Connect to WiFi: " + String(AP_SSID) + "  |  Pass: " + String(AP_PASS) +
-                 "  |  IP: " + WiFi.softAPIP().toString() + "  |  Captive Portal will auto-open!  |  ";
+                 "  |  IP: " + WiFi.softAPIP().toString() + "  |  ";
 }
 
 // Force the WiFi info scroll back on, even if the user has already driven the
@@ -404,8 +399,8 @@ void updateWifiSetup() {
 }
 
 // GET /api/wifi/scan -> {"scanning":true} while the async scan runs, then a
-// JSON array of nearby networks (raw; the UI dedups/sorts). Async keeps the
-// captive portal responsive — the blocking scan stalls loop() for 2-4s.
+// JSON array of nearby networks. Async keeps loop() running — a blocking
+// scan stalls it for 2-4s.
 void handleWifiScan() {
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING) {
@@ -492,14 +487,13 @@ void handleWifiStatus() {
   server.send(200, "application/json", json);
 }
 
-// Unmatched routes: JSON 404 for API paths (a typo'd /api/* URL must not get
-// 200 + portal HTML), captive-portal redirect for everything else.
+// Unmatched routes. /api/* stays JSON so a typo is not mistaken for success.
 void handleNotFound() {
   if (server.uri().startsWith("/api/")) {
     server.send(404, "application/json", "{\"error\":\"Not found\"}");
     return;
   }
-  handleRoot();
+  server.send(404, "text/plain", "Not found");
 }
 
 void setup() {
@@ -557,12 +551,7 @@ void setup() {
   firstInputReceived = false;
   showingWifiInfo = false;
 
-  // Start DNS Server for Captive Portal
-  // This redirects ALL domain requests to the ESP32's IP
-  dnsServer.start(DNS_PORT, "*", myIP);
-
   // Web Server Routes
-  server.on("/", handleRoot);
   server.on("/cmd", handleCommandWeb);
   server.on("/getSettings", handleGetSettings);
   server.on("/setSettings", handleSetSettings);
@@ -576,9 +565,6 @@ void setup() {
   server.on("/api/wifi/connect", handleWifiConnect);
   server.on("/api/wifi/status", handleWifiStatus);
   
-  // Catch-all route for captive portal
-  // This ensures any URL redirects to the controller page
-  // (except /api/* paths, which get a JSON 404 — see handleNotFound)
   server.onNotFound(handleNotFound);
   
   server.begin();
@@ -599,13 +585,10 @@ void setup() {
   display.clearDisplay();
   display.display();
 
-  Serial.println(F("HTTP server & Captive Portal started."));
+  Serial.println(F("HTTP server started."));
 }
 
 void loop() {
-  // Process DNS requests for captive portal
-  dnsServer.processNextRequest();
-  
   server.handleClient();
   updateWifiSetup();
   updateWifiInfoScroll();
@@ -723,12 +706,11 @@ void loop() {
   }
 }
 
-// Keep the web server and captive portal alive during pose delays.
+// Keep the web server reading during pose delays.
 void delayServicing(unsigned long ms) {
   unsigned long start = millis();
   while (millis() - start < ms) {
     server.handleClient();
-    dnsServer.processNextRequest();
     delay(5);
   }
 }
@@ -746,7 +728,6 @@ bool pressingCheck(String cmd, int ms) {
   unsigned long start = millis();
   while (millis() - start < ms) {
     server.handleClient();
-    dnsServer.processNextRequest();
     if (currentCommand != cmd) {
       runStandPose();
       return false;

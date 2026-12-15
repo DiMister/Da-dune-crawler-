@@ -58,9 +58,20 @@ void runTurnLeft();
 void runTurnRight();
 
 // ====== POSES ======
+// Sweep servos (R1, R2, L1, L2) are mounted upside down. Subtrim keeps the
+// stand commands as the mechanical stand, so each sweep target is the old
+// angle reflected through that stand: R1/L2 = 270 - angle, R2/L1 = 90 - angle.
+// Stand is the fixed point. Lift angles are unchanged.
 inline void runRestPose() { 
   Serial.println(F("REST")); 
-  for (int i = 0; i < 8; i++) setServoAngle(i, 90); 
+  setServoAngle(R1, 180);
+  setServoAngle(R2, 0);
+  setServoAngle(L1, 0);
+  setServoAngle(L2, 180);
+  setServoAngle(R4, 90);
+  setServoAngle(R3, 90);
+  setServoAngle(L3, 90);
+  setServoAngle(L4, 90);
 }
 
 inline void runStandPose() { 
@@ -80,7 +91,7 @@ inline void runWavePose() {
   runStandPose(); 
   delayServicing(200);
   setServoAngle(R4, 80); setServoAngle(L3, 180); 
-  setServoAngle(L2, 90); setServoAngle(R1, 100); 
+  setServoAngle(L2, 180); setServoAngle(R1, 170); 
   delayServicing(200);
   setServoAngle(L3, 180); 
   delayServicing(300); 
@@ -94,8 +105,8 @@ inline void runWavePose() {
 
 inline void runDancePose() { 
   Serial.println(F("DANCE")); 
-  setServoAngle(R1, 90); setServoAngle(R2, 90); 
-  setServoAngle(L1, 90); setServoAngle(L2, 90); 
+  setServoAngle(R1, 180); setServoAngle(R2, 0); 
+  setServoAngle(L1, 0); setServoAngle(L2, 180); 
   setServoAngle(R4, 160); setServoAngle(R3, 160); 
   setServoAngle(L3, 10); setServoAngle(L4, 10); 
   delayServicing(300); 
@@ -113,13 +124,16 @@ inline void runDancePose() {
 
 inline void runSwimPose() { 
   Serial.println(F("SWIM")); 
-  for (int i = 0; i < 8; i++) setServoAngle(i, 90); 
+  setServoAngle(R1, 180); setServoAngle(R2, 0); 
+  setServoAngle(L1, 0); setServoAngle(L2, 180); 
+  setServoAngle(R4, 90); setServoAngle(R3, 90); 
+  setServoAngle(L3, 90); setServoAngle(L4, 90); 
   for (int i = 0; i < 4; i++) { 
     setServoAngle(R1, 135); setServoAngle(R2, 45); 
     setServoAngle(L1, 45); setServoAngle(L2, 135); 
     delayServicing(400); 
-    setServoAngle(R1, 90); setServoAngle(R2, 90); 
-    setServoAngle(L1, 90); setServoAngle(L2, 90); 
+    setServoAngle(R1, 180); setServoAngle(R2, 0); 
+    setServoAngle(L1, 0); setServoAngle(L2, 180); 
     delayServicing(400); 
   } 
   runStandPose(); 
@@ -128,9 +142,10 @@ inline void runSwimPose() {
 
 inline void runPointPose() { 
   Serial.println(F("POINT")); 
-  setServoAngle(L2, 90); setServoAngle(R1, 135); 
-  setServoAngle(R2, 100); setServoAngle(L4, 180); 
-  setServoAngle(L1, 25); setServoAngle(L3, 145);
+  setServoAngle(L2, 180); setServoAngle(R1, 135); 
+  // Reflected R2 target is -10, which is past the stop.
+  setServoAngle(R2, 0); setServoAngle(L4, 180); 
+  setServoAngle(L1, 65); setServoAngle(L3, 145);
   setServoAngle(R4, 80); setServoAngle(R3, 170); 
   delayServicing(2000); 
   runStandPose(); 
@@ -141,8 +156,8 @@ inline void runPushupPose() {
   Serial.println(F("PUSHUP"));
   runStandPose(); 
   delayServicing(200);
-  setServoAngle(L1, 0);
-  setServoAngle(R1, 180);
+  setServoAngle(L1, 90);
+  setServoAngle(R1, 90);
   setServoAngle(L3, 90);
   setServoAngle(R3, 90);
   delayServicing(500);
@@ -162,12 +177,12 @@ inline void runBowPose() {
   Serial.println(F("BOW"));
   runStandPose(); 
   delayServicing(200);
-  setServoAngle(L1, 0);
-  setServoAngle(R1, 180);
+  setServoAngle(L1, 90);
+  setServoAngle(R1, 90);
   setServoAngle(L3, 0);
   setServoAngle(R3, 180);
-  setServoAngle(L2, 180);
-  setServoAngle(R2, 0);
+  setServoAngle(L2, 90);
+  setServoAngle(R2, 90);
   setServoAngle(R4, 0);
   setServoAngle(L4, 180);
   delayServicing(600);
@@ -182,13 +197,13 @@ inline void runCutePose() {
   Serial.println(F("CUTE"));
   runStandPose(); 
   delayServicing(200);
-  setServoAngle(L2, 160);
-  setServoAngle(R2, 20);
+  setServoAngle(L2, 110);
+  setServoAngle(R2, 70);
   setServoAngle(R4, 180);
   setServoAngle(L4, 0);
 
-  setServoAngle(L1, 0);
-  setServoAngle(R1, 180);
+  setServoAngle(L1, 90);
+  setServoAngle(R1, 90);
   setServoAngle(L3, 180);
   setServoAngle(R3, 0);
   delayServicing(200);
@@ -208,10 +223,10 @@ inline void runFreakyPose() {
   Serial.println(F("FREAKY"));
   runStandPose(); 
   delayServicing(200);
-  setServoAngle(L1, 0);
-  setServoAngle(R1, 180);
-  setServoAngle(L2, 180);
-  setServoAngle(R2, 0);
+  setServoAngle(L1, 90);
+  setServoAngle(R1, 90);
+  setServoAngle(L2, 90);
+  setServoAngle(R2, 90);
   setServoAngle(R4, 90);
   setServoAngle(R3, 0);
   delayServicing(200);
@@ -229,7 +244,7 @@ inline void runWormPose() {
   Serial.println(F("WORM"));
   runStandPose();
   delayServicing(200);
-  setServoAngle(R1, 180); setServoAngle(R2, 0); setServoAngle(L1, 0); setServoAngle(L2, 180);
+  setServoAngle(R1, 90); setServoAngle(R2, 90); setServoAngle(L1, 90); setServoAngle(L2, 90);
   setServoAngle(R4, 90); setServoAngle(R3, 90); setServoAngle(L3, 90); setServoAngle(L4, 90);
   delayServicing(200);
   for(int i=0; i<5; i++) {
@@ -247,7 +262,7 @@ inline void runShakePose() {
   runStandPose();
   delayServicing(200);
   setServoAngle(R1, 135); setServoAngle(L1, 45); setServoAngle(L3, 90); setServoAngle(R3, 90);
-  setServoAngle(L2, 90); setServoAngle(R2, 90);
+  setServoAngle(L2, 180); setServoAngle(R2, 0);
   delayServicing(200);
   for(int i=0; i<5; i++) {
     setServoAngle(R4, 45); setServoAngle(L4, 135);
@@ -283,7 +298,7 @@ inline void runCrabPose() {
   Serial.println(F("CRAB"));
   runStandPose();
   delayServicing(200);
-  setServoAngle(R1, 90); setServoAngle(R2, 90); setServoAngle(L1, 90); setServoAngle(L2, 90);
+  setServoAngle(R1, 180); setServoAngle(R2, 0); setServoAngle(L1, 0); setServoAngle(L2, 180);
   setServoAngle(R4, 0); setServoAngle(R3, 180); setServoAngle(L3, 45); setServoAngle(L4, 135);
   for(int i=0; i<5; i++) {
     setServoAngle(R4, 45); setServoAngle(R3, 135); setServoAngle(L3, 0); setServoAngle(L4, 180);
@@ -298,12 +313,7 @@ inline void runCrabPose() {
 // --- MOVEMENT ANIMATIONS ---
 // --- REMASTERED MOVEMENT BY @SAIREOUS ---
 //
-// Sweep servos (R1, R2, L1, L2) are mounted upside down. Subtrim is already
-// set so the stand angles (R1 135, R2 45, L1 45, L2 135) are the mechanical
-// stand. A higher pulse still turns the horn the same way on the case, so
-// the body-frame stride is the old angle reflected through that stand:
-//   R1/L2: 270 - angle    R2/L1: 90 - angle
-// Lift angles are unchanged. Endpoints after the reflection stay in 0-180;
+// Same sweep reflection as the poses above. Endpoints stay in 0-180;
 // the ones nearest the stops are L1 12, R2 14, and L2 164.
 
 inline void runWalkPose() {

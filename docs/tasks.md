@@ -46,25 +46,27 @@ The board is the server. A phone joins the robot's access point `Sesame-Controll
 
 "Hotspot" can mean two different setups, and they need separate answers:
 
-- **Robot access point.** This already works. The phone is a client of the ESP32. The captive portal and `GET /cmd`, `POST /api/command`, and `GET /api/status` are served by the board.
+- **Robot access point.** This already works. The phone is a client of the ESP32. `GET /cmd`, `POST /api/command`, and `GET /api/status` are served by the board at `192.168.4.1`.
 - **Phone hotspot, robot as a client.** The ESP32 would join the phone's network (`ENABLE_NETWORK_MODE`, `NETWORK_SSID`, `NETWORK_PASS`) and the app would call the board's address on that network (`sesame-robot.local` or the DHCP address). This is not the default path. Check whether the phone allows a client to reach another client, whether mDNS works on that hotspot, and whether the app can learn the board's IP from `GET /api/status`.
 
 Write down which of the two is the target, then verify one pose command and one stop from a second device on that network.
 
 ## 4. Local app that can become an Android app
 
-The controller today is the captive-portal page in `captive-portal.h`. It talks to the same API an app would use:
+The drive page is `controller/index.html`. Join `Sesame-Controller` (password `12345678`) and serve that folder on the laptop:
 
-| Call | Effect |
+```
+python -m http.server
+```
+
+Open the page from that server. It calls `http://192.168.4.1` and does not use a DNS redirect.
+
+| Gesture | Call |
 | --- | --- |
-| `GET /cmd?go=forward\|backward\|left\|right` | Hold-to-walk |
-| `GET /cmd?stop=1` | Stand and stop |
-| `GET /cmd?pose=<name>` | One-shot pose |
-| `POST /api/command` with `{"command":"<name>"}` | Same `currentCommand` slot |
-| `GET /api/status` | Current command and IP |
-| `GET /getSettings`, `GET /setSettings` | Timing |
+| Hold forward, back, left, or right | `GET /cmd?go=forward\|backward\|left\|right` |
+| Release | `GET /cmd?stop=1` |
 
-Design a small local client against that API first, so the same client can be wrapped as an Android app later. It should not depend on the captive-portal DNS redirect. It needs the robot's base URL, hold-to-walk that sends `stop` on release, and the pose buttons. Host it on the laptop for the first version. The Android step is packaging that client so it can join the robot's access point, or the phone hotspot once task 3 is settled.
+The Android step is packaging that page so a phone can join the robot's access point. The phone-hotspot path stays task 3.
 
 ## 5. Kinematics, then new walk-cycle animations
 
