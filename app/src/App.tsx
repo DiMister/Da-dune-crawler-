@@ -32,8 +32,8 @@ export default function App() {
   const [slots, setSlots] = useState(loadSlots);
   const [editing, setEditing] = useState(false);
   const [holding, setHolding] = useState(false);
-  const [link, setLink] = useState<LinkStatus>("checking");
-  const [scanning, setScanning] = useState(true);
+  const [link, setLink] = useState<LinkStatus>(PREVIEW_CONNECTED ? "connected" : "checking");
+  const [scanning, setScanning] = useState(!PREVIEW_CONNECTED);
   const [scan, setScan] = useState(1);
   const pending = useSyncExternalStore(subscribeCommands, commandPending, () => 0);
   const holdingRef = useRef(false);
@@ -52,6 +52,8 @@ export default function App() {
   }, [turning]);
 
   useEffect(() => {
+    if (PREVIEW_CONNECTED) return;
+
     let attempt = new AbortController();
     let generation = 0;
     let interval = 0;
@@ -156,7 +158,7 @@ export default function App() {
                   // NOOSPHERE
                 </span>
                 <span className="link-phase" aria-hidden="true">
-                  {scanning ? "SEEK" : "STILL"}
+                  {scanning ? "SEEK" : link === "connected" ? "HYMN" : "STILL"}
                 </span>
                 <span className="link-ticks" aria-hidden="true">
                   <span />

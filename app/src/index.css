@@ -198,6 +198,11 @@ h2 {
   pointer-events: none;
 }
 
+.link-connected + .corner-slash {
+  background: var(--awake);
+  box-shadow: 0 0 0.7rem rgba(183, 211, 154, 0.35);
+}
+
 .link::after {
   content: "";
   position: absolute;
@@ -350,6 +355,32 @@ h2 {
   border-color: #4d6844;
 }
 
+.link-connected:not(.is-scanning) .link-phase {
+  color: var(--awake);
+  animation: link-hymn 3.2s ease-in-out infinite;
+}
+
+.link-connected:not(.is-scanning) .link-ticks span {
+  background: var(--awake);
+  animation: link-tick 2.8s ease-in-out infinite;
+}
+
+.link-connected:not(.is-scanning) .link-ticks span:nth-child(2) {
+  animation-delay: 0.28s;
+}
+
+.link-connected:not(.is-scanning) .link-ticks span:nth-child(3) {
+  animation-delay: 0.56s;
+}
+
+.link-connected:not(.is-scanning) .link-ticks span:nth-child(4) {
+  animation-delay: 0.84s;
+}
+
+.link-connected:not(.is-scanning) .link-ticks span:nth-child(5) {
+  animation-delay: 1.12s;
+}
+
 .link-disconnected {
   color: var(--silent);
   border-color: #7a3d36;
@@ -373,6 +404,17 @@ h2 {
   45% {
     opacity: 1;
     transform: scaleY(1);
+  }
+}
+
+@keyframes link-hymn {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 0.45rem rgba(183, 211, 154, 0.5);
   }
 }
 
@@ -917,7 +959,9 @@ h2 {
 
   .link::after,
   .link.is-scanning .link-ticks span,
-  .link.is-scanning .link-beam {
+  .link.is-scanning .link-beam,
+  .link-connected:not(.is-scanning) .link-phase,
+  .link-connected:not(.is-scanning) .link-ticks span {
     animation: none;
   }
 
