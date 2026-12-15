@@ -4,19 +4,19 @@ overview: Add a start screen that types an Adeptus Mechanicus boot log in a term
 todos:
   - id: boot-log
     content: Add bootLog.ts with an original ASCII cog banner and the rite lines, including a spirit token filled from the live probe
-    status: pending
+    status: completed
   - id: terminal
     content: "Build BootTerminal: fast character print, dotted pauses, scroll-to-end, tap or key to abridge, reduced motion shows the full log"
-    status: pending
+    status: completed
   - id: start-screen
     content: Add the start screen with // AWAKENING, the terminal, and ENGAGE, and swap it for the existing drive body in App without remounting the bar or the link probe
-    status: pending
+    status: completed
   - id: styles
     content: Style the terminal as a clipped readout and ENGAGE as a clipped control with the existing crimson, brass, and bone tokens
-    status: pending
+    status: completed
   - id: verify
     content: At phone width, watch the log type, abridge it, engage into the pad, and confirm reduced motion shows the full log at once
-    status: pending
+    status: completed
 isProject: false
 ---
 

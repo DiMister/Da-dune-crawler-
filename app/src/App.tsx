@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import DrivePad from "./DrivePad.tsx";
 import PoseSlots from "./PoseSlots.tsx";
+import StartScreen from "./StartScreen.tsx";
 import { loadSlots, saveSlots, type PoseName } from "./poses.ts";
 import { startCogSpin, stopCogAtTooth } from "./cogMotion.ts";
 import { commandPending, probeBoard, sendPose, subscribeCommands } from "./robot.ts";
 
-const LINK_INTERVAL_MS = 3000;
+const LINK_INTERVAL_MS = 8000;
 const LINK_TIMEOUT_MS = 2000;
+// The sweep keeps running after a fast probe so the rite is visible.
+const LINK_SCAN_MS = 2600;
+
+const linkScanStyle = { "--scan": `${LINK_SCAN_MS}ms` } as CSSProperties;
 
 type LinkStatus = "checking" | "connected" | "disconnected";
 
@@ -23,10 +28,13 @@ const LINK_CANT: Record<LinkStatus, string> = {
 };
 
 export default function App() {
+  const [phase, setPhase] = useState<"start" | "drive">("start");
   const [slots, setSlots] = useState(loadSlots);
   const [editing, setEditing] = useState(false);
   const [holding, setHolding] = useState(false);
   const [link, setLink] = useState<LinkStatus>("checking");
+  const [scanning, setScanning] = useState(true);
+  const [scan, setScan] = useState(1);
   const pending = useSyncExternalStore(subscribeCommands, commandPending, () => 0);
   const holdingRef = useRef(false);
   const markRef = useRef<HTMLImageElement>(null);
@@ -47,13 +55,19 @@ export default function App() {
     let attempt = new AbortController();
     let generation = 0;
     let interval = 0;
+    let tail = 0;
     let stopped = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     async function run() {
       const id = ++generation;
+      window.clearTimeout(tail);
+      setScan(id);
+      setScanning(true);
       attempt.abort();
       const current = new AbortController();
       attempt = current;
+      const started = performance.now();
       const timeout = window.setTimeout(() => current.abort(), LINK_TIMEOUT_MS);
       try {
         const live = await probeBoard(current.signal);
@@ -62,6 +76,11 @@ export default function App() {
         if (!stopped && id === generation) setLink("disconnected");
       } finally {
         window.clearTimeout(timeout);
+        const elapsed = performance.now() - started;
+        const wait = reduce ? 0 : Math.max(0, LINK_SCAN_MS - elapsed);
+        tail = window.setTimeout(() => {
+          if (!stopped && id === generation) setScanning(false);
+        }, wait);
       }
     }
 
@@ -71,6 +90,7 @@ export default function App() {
     return () => {
       stopped = true;
       window.clearInterval(interval);
+      window.clearTimeout(tail);
       attempt.abort();
     };
   }, []);
@@ -119,19 +139,51 @@ export default function App() {
           <span>SKR-01</span>
         </p>
       </header>
-      <p className={`link link-${link}`} role="status" aria-label={LINK_PLAIN[link]}>
-        <span className="link-dot" aria-hidden="true" />
-        <span aria-hidden="true">{LINK_CANT[link]}</span>
-      </p>
-      <PoseSlots
-        slots={slots}
-        editing={editing}
-        holding={holding}
-        onToggleEdit={() => setEditing((value) => !value)}
-        onAssign={onAssign}
-        onFire={onFire}
-      />
-      <DrivePad onHoldingChange={onHoldingChange} />
+      {phase === "start" ? (
+        <StartScreen link={link} onEngage={() => setPhase("drive")} />
+      ) : (
+        <>
+          <div className="link-shell">
+            <div
+              className={`link link-${link}${scanning ? " is-scanning" : ""}`}
+              role="status"
+              aria-label={LINK_PLAIN[link]}
+              style={linkScanStyle}
+            >
+              <span key={scan} className="link-beam" aria-hidden="true" />
+              <div className="link-head">
+                <span className="link-kicker" aria-hidden="true">
+                  // NOOSPHERE
+                </span>
+                <span className="link-phase" aria-hidden="true">
+                  {scanning ? "SEEK" : "STILL"}
+                </span>
+                <span className="link-ticks" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </div>
+              <p className="link-read" aria-hidden="true">
+                {LINK_CANT[link]}
+              </p>
+              <div className="link-track" aria-hidden="true" />
+            </div>
+            <span className="corner-slash" aria-hidden="true" />
+          </div>
+          <PoseSlots
+            slots={slots}
+            editing={editing}
+            holding={holding}
+            onToggleEdit={() => setEditing((value) => !value)}
+            onAssign={onAssign}
+            onFire={onFire}
+          />
+          <DrivePad onHoldingChange={onHoldingChange} />
+        </>
+      )}
     </main>
   );
 }
