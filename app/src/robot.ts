@@ -4,9 +4,36 @@ export type Direction = "forward" | "backward" | "left" | "right";
 
 // One chain so a stop cannot pass the go that started the step.
 let chain: Promise<void> = Promise.resolve();
+let pending = 0;
+const commandListeners = new Set<() => void>();
+
+function emitCommands(): void {
+  for (const listener of commandListeners) listener();
+}
+
+export function subscribeCommands(listener: () => void): () => void {
+  commandListeners.add(listener);
+  return () => {
+    commandListeners.delete(listener);
+  };
+}
+
+export function commandPending(): number {
+  return pending;
+}
 
 function enqueue(task: () => Promise<void>): void {
-  chain = chain.then(task, task);
+  pending += 1;
+  emitCommands();
+  const run = async () => {
+    try {
+      await task();
+    } finally {
+      pending -= 1;
+      emitCommands();
+    }
+  };
+  chain = chain.then(run, run);
 }
 
 async function getCmd(query: string): Promise<void> {

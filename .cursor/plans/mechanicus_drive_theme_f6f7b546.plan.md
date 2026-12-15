@@ -4,16 +4,16 @@ overview: Restyle the existing drive page as an Adeptus Mechanicus cogitator, us
 todos:
   - id: fonts-and-tokens
     content: Bundle Share Tech Mono and set crimson, brass, bone, and oil-black tokens plus clipped corners in index.css
-    status: pending
+    status: completed
   - id: chrome-copy
     content: Rebuild the header, spirit readout, canticle slots, and motive pad with path labels while keeping firmware pose ids and plain aria names
-    status: pending
+    status: completed
   - id: name-and-mark
     content: Apply Ferrum Canticle to the page title, favicon cog, Capacitor appName, and Android launcher strings
-    status: pending
+    status: completed
   - id: verify-phone
     content: "Check the page at phone width: pose fire, hold-to-drive, rebind, and no duplicate slots"
-    status: pending
+    status: completed
 isProject: false
 ---
 

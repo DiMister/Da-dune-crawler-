@@ -1,11 +1,11 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { sendGo, sendStop, type Direction } from "./robot.ts";
 
-const DIRECTIONS: { id: Direction; label: string }[] = [
-  { id: "forward", label: "Forward" },
-  { id: "left", label: "Left" },
-  { id: "right", label: "Right" },
-  { id: "backward", label: "Back" },
+const DIRECTIONS: { id: Direction; label: string; cmd: string }[] = [
+  { id: "forward", label: "Forward", cmd: "ADV" },
+  { id: "left", label: "Left", cmd: "PORT" },
+  { id: "right", label: "Right", cmd: "STBD" },
+  { id: "backward", label: "Back", cmd: "REV" },
 ];
 
 type DrivePadProps = {
@@ -48,23 +48,31 @@ export default function DrivePad({ onHoldingChange }: DrivePadProps) {
   }
 
   return (
-    <div className="pad" role="group" aria-label="Drive">
-      {DIRECTIONS.map((direction) => (
-        <button
-          key={direction.id}
-          type="button"
-          className={`pad-button pad-${direction.id}${held === direction.id ? " is-held" : ""}`}
-          aria-pressed={held === direction.id}
-          onPointerDown={(event) => beginHold(direction.id, event)}
-          onPointerUp={endHold}
-          onPointerCancel={endHold}
-          onPointerLeave={endHold}
-          onLostPointerCapture={endHold}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          {direction.label}
-        </button>
-      ))}
-    </div>
+    <section className="motive">
+      <div className="motive-bar">
+        <h2>// MOTIVE</h2>
+      </div>
+      <div className="pad" role="group" aria-label="Drive">
+        {DIRECTIONS.map((direction) => (
+          <button
+            key={direction.id}
+            type="button"
+            className={`pad-button control pad-${direction.id}${held === direction.id ? " is-held" : ""}`}
+            aria-label={direction.label}
+            aria-pressed={held === direction.id}
+            onPointerDown={(event) => beginHold(direction.id, event)}
+            onPointerUp={endHold}
+            onPointerCancel={endHold}
+            onPointerLeave={endHold}
+            onLostPointerCapture={endHold}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <span className="cmd" aria-hidden="true">
+              {direction.cmd}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

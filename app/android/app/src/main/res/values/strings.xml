@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Sesame Drive</string>
-    <string name="title_activity_main">Sesame Drive</string>
+    <string name="app_name">Vox Mortis</string>
+    <string name="title_activity_main">Vox Mortis</string>
     <string name="package_name">com.sesame.drive</string>
     <string name="custom_url_scheme">com.sesame.drive</string>
 </resources>

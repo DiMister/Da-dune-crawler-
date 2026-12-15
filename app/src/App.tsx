@@ -1,18 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import DrivePad from "./DrivePad.tsx";
 import PoseSlots from "./PoseSlots.tsx";
 import { loadSlots, saveSlots, type PoseName } from "./poses.ts";
-import { probeBoard, sendPose } from "./robot.ts";
+import { startCogSpin, stopCogAtTooth } from "./cogMotion.ts";
+import { commandPending, probeBoard, sendPose, subscribeCommands } from "./robot.ts";
 
 const LINK_INTERVAL_MS = 3000;
 const LINK_TIMEOUT_MS = 2000;
 
 type LinkStatus = "checking" | "connected" | "disconnected";
 
-const LINK_LABEL: Record<LinkStatus, string> = {
+const LINK_PLAIN: Record<LinkStatus, string> = {
   checking: "Checking",
   connected: "Connected",
   disconnected: "Not connected",
+};
+
+const LINK_CANT: Record<LinkStatus, string> = {
+  checking: "RITE :: QUERY",
+  connected: "SPIRIT :: AWAKE",
+  disconnected: "SPIRIT :: SILENT",
 };
 
 export default function App() {
@@ -20,7 +27,21 @@ export default function App() {
   const [editing, setEditing] = useState(false);
   const [holding, setHolding] = useState(false);
   const [link, setLink] = useState<LinkStatus>("checking");
+  const pending = useSyncExternalStore(subscribeCommands, commandPending, () => 0);
   const holdingRef = useRef(false);
+  const markRef = useRef<HTMLImageElement>(null);
+  const fieldRef = useRef<HTMLImageElement>(null);
+  const turning = holding || pending > 0;
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nodes = [markRef.current, fieldRef.current];
+    for (const el of nodes) {
+      if (!el) continue;
+      if (turning) startCogSpin(el);
+      else stopCogAtTooth(el);
+    }
+  }, [turning]);
 
   useEffect(() => {
     let attempt = new AbortController();
@@ -79,13 +100,29 @@ export default function App() {
 
   return (
     <main className="app">
-      <header>
-        <h1>Sesame</h1>
-        <p className={`link link-${link}`} role="status">
-          <span className="link-dot" aria-hidden="true" />
-          {LINK_LABEL[link]}
+      <div className="cog-field" aria-hidden="true">
+        <img ref={fieldRef} src="/cog.svg" alt="" />
+      </div>
+      <header className="sysbar">
+        <img
+          ref={markRef}
+          className="cog"
+          src="/cog.svg"
+          alt=""
+          width="28"
+          height="28"
+        />
+        <p className="sysbar-path">SKORPIUS.DISINTEGRATOR//</p>
+        <h1>Vox Mortis</h1>
+        <p className="sysbar-stamp">
+          <span>PTRN</span>
+          <span>SKR-01</span>
         </p>
       </header>
+      <p className={`link link-${link}`} role="status" aria-label={LINK_PLAIN[link]}>
+        <span className="link-dot" aria-hidden="true" />
+        <span aria-hidden="true">{LINK_CANT[link]}</span>
+      </p>
       <PoseSlots
         slots={slots}
         editing={editing}

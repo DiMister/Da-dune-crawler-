@@ -20,18 +20,24 @@ export default function PoseSlots({
   return (
     <section className="slots" aria-label="Pose slots">
       <div className="slots-bar">
-        <h2>Poses</h2>
-        <button type="button" className="edit-button" onClick={onToggleEdit}>
-          {editing ? "Done" : "Edit slots"}
+        <h2>// CANTICLES</h2>
+        <button
+          type="button"
+          className={`edit-button control${editing ? " is-editing" : ""}`}
+          onClick={onToggleEdit}
+          aria-label={editing ? "Done" : "Edit slots"}
+        >
+          {editing ? "SEAL" : "REBIND"}
         </button>
       </div>
       <div className="slot-row">
         {slots.map((pose, index) => {
           const choices = POSES.filter((name) => name === pose || !slots.includes(name));
+          const code = String(index + 1).padStart(2, "0");
           if (editing) {
             return (
               <label key={index} className="slot">
-                <span className="slot-label">Slot {index + 1}</span>
+                <span className="slot-label">{code}</span>
                 <select
                   aria-label={`Slot ${index + 1}`}
                   value={pose}
@@ -50,11 +56,12 @@ export default function PoseSlots({
             <button
               key={index}
               type="button"
-              className="slot-button"
+              className="slot-button control"
               disabled={holding}
               onClick={() => onFire(pose)}
             >
-              {pose}
+              <span className="slot-index">{code}</span>
+              <span className="slot-name">{pose}</span>
             </button>
           );
         })}
