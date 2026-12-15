@@ -88,10 +88,10 @@ Servo servos[8];
 // Lifts pair with those sweeps: R3 with R1, R4 with R2, L3 with L1, L4 with L2.
 
 // Lolin S2 Mini Pinout
-const int servoPins[8] = {3, 5, 7, 9, 11, 12, 16, 18};
+const int servoPins[8] = {9, 3, 11, 16, 5, 9, 12, 18};
 
 // Subtrim values for each servo (offset in degrees)
-int8_t servoSubtrim[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+int8_t servoSubtrim[8] = {0, 0, 10, -10, -15, 0, -14, 0};
 
 
 // Animation constants
