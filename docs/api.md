@@ -213,4 +213,4 @@ Joined:
 | Any other path not under `/api/` | `404` `text/plain` `Not found` |
 | Any other path under `/api/` | `404` `{"error":"Not found"}` |
 
-A name that does not exist under `/api/` must not be treated as success. The drive page is `controller/index.html`, hosted on the laptop, and it calls this API at `http://192.168.4.1`.
+A name that does not exist under `/api/` must not be treated as success. The drive page is the Vite app in `app/`, hosted on the laptop or in the Android package, and it calls this API at `http://192.168.4.1`. How to run that page is in `app/README.md`.

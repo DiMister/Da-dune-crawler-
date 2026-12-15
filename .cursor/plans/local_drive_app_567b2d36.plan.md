@@ -10,7 +10,7 @@ todos:
     status: completed
   - id: docs
     content: Point connection docs and task 4 at the local page and the access point
-    status: in_progress
+    status: completed
 isProject: false
 ---
 

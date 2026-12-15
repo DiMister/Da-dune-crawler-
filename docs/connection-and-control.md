@@ -17,7 +17,7 @@ WebServer  ──writes──►  currentCommand
                          8 servos
 ```
 
-The server and the poses live in `sesame-firmware-main.ino` and `movement-sequences.h`. The drive page is `controller/index.html`, hosted on the laptop. It is not stored on the board. Request and response shapes are in `docs/api.md`.
+The server and the poses live in `sesame-firmware-main.ino` and `movement-sequences.h`. The drive page is the Vite app in `app/`, hosted on the laptop or inside the Android package. It is not stored on the board. How to run it is in `app/README.md`. Request and response shapes are in `docs/api.md`.
 
 ## How a device connects
 
@@ -38,7 +38,7 @@ On boot the board always starts its own Wi-Fi network (access point mode). A hom
 3. `WiFi.softAP(AP_SSID, AP_PASS)` brings up `Sesame-Controller`. The board’s address on that network is `WiFi.softAPIP()`, normally `192.168.4.1`.
 4. `server.begin()` starts HTTP on port 80.
 
-Join `Sesame-Controller` with password `12345678`. From `controller/` run `python -m http.server` and open that local page. The page calls `http://192.168.4.1`. The board does not serve the page, and it does not hijack DNS. Unmatched paths return 404. Paths under `/api/` that do not exist return JSON 404.
+Join `Sesame-Controller` with password `12345678`. From `app/` run `npm run dev` and open that local page. The page calls `http://192.168.4.1`. The board does not serve the page, and it does not hijack DNS. Unmatched paths return 404. Paths under `/api/` that do not exist return JSON 404.
 
 The OLED scrolls the SSID, password, and IP until the first command arrives. After that, `recordInput()` hides the scroll so the screen stays clear while you drive.
 
@@ -61,9 +61,9 @@ The same web server handles both interfaces. There is no second control protocol
 
 ## How a command becomes motion
 
-`controller/index.html` is a static page. Its buttons call `fetch()` against the robot. Nothing is WebSocket or Bluetooth; control is ordinary HTTP.
+The drive app is a Vite page. Its buttons call `fetch()` against the robot. Nothing is WebSocket or Bluetooth; control is ordinary HTTP.
 
-The page sends one request at a time, chained so a release cannot overtake the press that started the step. The board has one slot: `currentCommand`. A new request overwrites it. `stop` clears it. A second direction is ignored until the held button is released.
+The page sends one request at a time, chained so a release cannot overtake the press that started the step. The board has one slot: `currentCommand`. A new request overwrites it. `stop` clears it. A second direction is ignored until the held button is released. A pose tap is ignored while a direction is held, so that release cannot clear the pose.
 
 ### Drive page
 
@@ -71,8 +71,11 @@ The page sends one request at a time, chained so a release cannot overtake the p
 | --- | --- | --- |
 | Hold Forward, Back, Left, or Right | `GET /cmd?go=forward\|backward\|left\|right` | Sets `currentCommand` to that word |
 | Release, cancel, or slide off the button | `GET /cmd?stop=1` | Sets `currentCommand` to `""` |
+| Tap one of the four pose slots | `GET /cmd?pose=<name>` | Sets `currentCommand` to that pose. The pose clears the slot when it finishes |
 
-`handleCommandWeb` answers `200 OK` before the gait runs, and sends `Access-Control-Allow-Origin: *` so the laptop page is allowed to read the response. The same route still accepts `pose` and `motor` arguments. The drive page does not send them.
+The four slots start as stand, wave, dance, and bow. Edit slots assigns a different pose name to each one. The four stay different, and the assignment is stored in the browser.
+
+`handleCommandWeb` answers `200 OK` before the gait runs, and sends `Access-Control-Allow-Origin: *` so the laptop page is allowed to read the response. The drive page sends `pose` for those slots. It does not send `motor` arguments.
 
 Hold-to-walk works because the walk and turn sequences loop only while `currentCommand` is still that direction. Between frames, `pressingCheck()` keeps servicing HTTP. If a `stop` (or a different command) arrives, it stands the robot and returns. One-shot poses clear `currentCommand` themselves when they finish, so they do not repeat.
 

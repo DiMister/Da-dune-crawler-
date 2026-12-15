@@ -53,10 +53,12 @@ Write down which of the two is the target, then verify one pose command and one 
 
 ## 4. Local app that can become an Android app
 
-The drive page is `controller/index.html`. Join `Sesame-Controller` (password `12345678`) and serve that folder on the laptop:
+The drive page is the Vite app in `app/`. How to run it is in `app/README.md`. Join `Sesame-Controller` (password `12345678`) and start it on the laptop:
 
 ```
-python -m http.server
+cd app
+npm install
+npm run dev
 ```
 
 Open the page from that server. It calls `http://192.168.4.1` and does not use a DNS redirect.
@@ -65,8 +67,9 @@ Open the page from that server. It calls `http://192.168.4.1` and does not use a
 | --- | --- |
 | Hold forward, back, left, or right | `GET /cmd?go=forward\|backward\|left\|right` |
 | Release | `GET /cmd?stop=1` |
+| Tap a pose slot | `GET /cmd?pose=<name>` |
 
-The Android step is packaging that page so a phone can join the robot's access point. The phone-hotspot path stays task 3.
+The four slots start as stand, wave, dance, and bow. Edit slots assigns a different pose to each one, and the assignment stays on the device. The Android package is the Capacitor project in `app/android`, built from the same Vite output. The phone joins the robot's access point. The phone-hotspot path stays task 3.
 
 ## 5. Kinematics, then new walk-cycle animations
 

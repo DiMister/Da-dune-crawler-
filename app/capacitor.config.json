@@ -1,0 +1,9 @@
+{
+  "appId": "com.sesame.drive",
+  "appName": "Sesame Drive",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
