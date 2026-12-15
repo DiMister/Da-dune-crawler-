@@ -6,6 +6,9 @@ import { loadSlots, saveSlots, type PoseName } from "./poses.ts";
 import { startCogSpin, stopCogAtTooth } from "./cogMotion.ts";
 import { commandPending, probeBoard, sendPose, subscribeCommands } from "./robot.ts";
 
+// Set true to preview the "connected" UI without a board on the network.
+const PREVIEW_CONNECTED = false;
+
 const LINK_INTERVAL_MS = 8000;
 const LINK_TIMEOUT_MS = 2000;
 // The sweep keeps running after a fast probe so the rite is visible.
