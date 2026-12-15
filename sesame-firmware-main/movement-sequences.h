@@ -297,6 +297,14 @@ inline void runCrabPose() {
 
 // --- MOVEMENT ANIMATIONS ---
 // --- REMASTERED MOVEMENT BY @SAIREOUS ---
+//
+// Sweep servos (R1, R2, L1, L2) are mounted upside down. Subtrim is already
+// set so the stand angles (R1 135, R2 45, L1 45, L2 135) are the mechanical
+// stand. A higher pulse still turns the horn the same way on the case, so
+// the body-frame stride is the old angle reflected through that stand:
+//   R1/L2: 270 - angle    R2/L1: 90 - angle
+// Lift angles are unchanged. Endpoints after the reflection stay in 0-180;
+// the ones nearest the stops are L1 12, R2 14, and L2 164.
 
 inline void runWalkPose() {
   Serial.println(F("WALK FWD ALIVE FAST V5"));
@@ -310,10 +318,10 @@ inline void runWalkPose() {
   while (currentCommand == "forward") {
     // A swings forward while grounded B pushes the body forward.
     // Front legs use a slightly longer stride than rear legs.
-    setServoAngle(R1, 170);
-    setServoAngle(L2, 106);
-    setServoAngle(L1, 78);
-    setServoAngle(R2, 18);
+    setServoAngle(R1, 100);
+    setServoAngle(L2, 164);
+    setServoAngle(L1, 12);
+    setServoAngle(R2, 72);
     if (!pressingCheck("forward", frameDelay)) return;
 
     // Soft, simultaneous support exchange: A lands while B lifts.
@@ -324,10 +332,10 @@ inline void runWalkPose() {
     if (!pressingCheck("forward", frameDelay)) return;
 
     // B swings forward while grounded A pushes the body forward.
-    setServoAngle(L1, 10);
-    setServoAngle(R2, 76);
-    setServoAngle(R1, 102);
-    setServoAngle(L2, 164);
+    setServoAngle(L1, 80);
+    setServoAngle(R2, 14);
+    setServoAngle(R1, 168);
+    setServoAngle(L2, 106);
     if (!pressingCheck("forward", frameDelay)) return;
 
     // B lands while A lifts. The next cycle continues immediately without
@@ -353,10 +361,10 @@ inline void runWalkBackward() {
 
   while (currentCommand == "backward") {
     // A swings backward while grounded B pushes the body backward.
-    setServoAngle(R1, 102);
-    setServoAngle(L2, 164);
-    setServoAngle(L1, 10);
-    setServoAngle(R2, 76);
+    setServoAngle(R1, 168);
+    setServoAngle(L2, 106);
+    setServoAngle(L1, 80);
+    setServoAngle(R2, 14);
     if (!pressingCheck("backward", frameDelay)) return;
 
     // A lands while B lifts.
@@ -367,10 +375,10 @@ inline void runWalkBackward() {
     if (!pressingCheck("backward", frameDelay)) return;
 
     // B swings backward while grounded A pushes the body backward.
-    setServoAngle(L1, 78);
-    setServoAngle(R2, 18);
-    setServoAngle(R1, 170);
-    setServoAngle(L2, 106);
+    setServoAngle(L1, 12);
+    setServoAngle(R2, 72);
+    setServoAngle(R1, 100);
+    setServoAngle(L2, 164);
     if (!pressingCheck("backward", frameDelay)) return;
 
     // B lands while A lifts for the next uninterrupted cycle.
@@ -396,10 +404,10 @@ inline void runTurnLeft() {
   while (currentCommand == "left") {
     // Lifted A resets for a left turn. Grounded B twists the body left:
     // the right side pushes forward and the left side pushes backward.
-    setServoAngle(R1, 166);
-    setServoAngle(L2, 160);
-    setServoAngle(L1, 12);
-    setServoAngle(R2, 18);
+    setServoAngle(R1, 104);
+    setServoAngle(L2, 110);
+    setServoAngle(L1, 78);
+    setServoAngle(R2, 72);
     if (!pressingCheck("left", frameDelay)) return;
 
     // A lands and B lifts without pausing the rhythm.
@@ -410,10 +418,10 @@ inline void runTurnLeft() {
     if (!pressingCheck("left", frameDelay)) return;
 
     // Lifted B resets; grounded A completes the same leftward twist.
-    setServoAngle(L1, 78);
-    setServoAngle(R2, 76);
-    setServoAngle(R1, 102);
-    setServoAngle(L2, 106);
+    setServoAngle(L1, 12);
+    setServoAngle(R2, 14);
+    setServoAngle(R1, 168);
+    setServoAngle(L2, 164);
     if (!pressingCheck("left", frameDelay)) return;
 
     setServoAngle(L3, 10);
@@ -436,10 +444,10 @@ inline void runTurnRight() {
 
   while (currentCommand == "right") {
     // Exact opposite of the left turn: grounded B twists the body right.
-    setServoAngle(R1, 102);
-    setServoAngle(L2, 106);
-    setServoAngle(L1, 78);
-    setServoAngle(R2, 76);
+    setServoAngle(R1, 168);
+    setServoAngle(L2, 164);
+    setServoAngle(L1, 12);
+    setServoAngle(R2, 14);
     if (!pressingCheck("right", frameDelay)) return;
 
     setServoAngle(R3, 171);
@@ -449,10 +457,10 @@ inline void runTurnRight() {
     if (!pressingCheck("right", frameDelay)) return;
 
     // Grounded A completes the rightward twist while B resets.
-    setServoAngle(L1, 10);
-    setServoAngle(R2, 18);
-    setServoAngle(R1, 170);
-    setServoAngle(L2, 164);
+    setServoAngle(L1, 80);
+    setServoAngle(R2, 72);
+    setServoAngle(R1, 100);
+    setServoAngle(L2, 106);
     if (!pressingCheck("right", frameDelay)) return;
 
     setServoAngle(L3, 10);
