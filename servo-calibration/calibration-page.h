@@ -271,7 +271,7 @@ function updateMapOutput() {
   } else {
     status.textContent = '8 / 8 ready';
     status.className = 'pill ok';
-    hint.textContent = 'Generated servoNames const. Paste into servo-calibration.ino:';
+    hint.textContent = 'Generated servoNames const. Paste into servo-calibration.ino and sesame-firmware-main.ino:';
     out.value = 'const char* const servoNames[8] = {"' + pinSelections.join('", "') + '"};';
     copyBtn.disabled = false;
 

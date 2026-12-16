@@ -24,8 +24,8 @@ subtrim = jogged angle − stand angle
 From the repository root, with the board on USB:
 
 ```powershell
-arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini servo-calibration
-arduino-cli upload -p COMx --fqbn esp32:esp32:lolin_s2_mini servo-calibration
+arduino-cli compile --fqbn esp32:esp32:lolin_s2_mini servo-calibration.ino
+arduino-cli upload -p COMx --fqbn esp32:esp32:lolin_s2_mini servo-calibration.ino
 ```
 
 If `arduino-cli` is not on PATH, use the copy bundled with the Arduino IDE: `"$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"`. The project scripts in `scripts/` only build the main firmware. See `docs/arduino-cli-setup.md` for the toolchain.

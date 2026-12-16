@@ -76,16 +76,21 @@ const uint32_t WIFI_SETUP_START_DELAY_MS = 300;  // let the HTTP response flush 
 // If you are using a different board, please adjust the servoPins array accordingly.
 // ======================================================================
 Servo servos[8];
-// Index order is the same on every board (ServoName in movement-sequences.h):
-// R1, R2, L1, L2, R4, R3, L3, L4.
+// Same pin layout system as servo-calibration.ino:
+// servoPins[i] is the physical GPIO pin, servoNames[i] names which joint is
+// wired to that pin, and servoSubtrim[i] is the offset for that pin.
 // R1/L1 are the front sweep joints and R2/L2 the rear sweep joints.
 // Lifts pair with those sweeps: R3 with R1, R4 with R2, L3 with L1, L4 with L2.
 
 // Lolin S2 Mini Pinout
-const int servoPins[8] = {9, 3, 11, 16, 5, 9, 12, 18};
+const int servoPins[8] = {3, 5, 7, 9, 11, 12, 16, 18};
+const char* const servoNames[8] = {"R2", "R4", "R1", "R3", "L1", "L3", "L2", "L4"};
 
-// Subtrim values for each servo (offset in degrees)
+// Subtrim values for each servo (offset in degrees, same order as servoPins / servoNames)
 int8_t servoSubtrim[8] = {0, 0, 10, -10, -15, 0, -14, 0};
+
+// Maps ServoName (R1..L4 in movement-sequences.h) -> channel index (0..7)
+int8_t servoChannel[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 
 
 // Animation constants
@@ -94,7 +99,8 @@ int walkCycles = 10;
 int motorCurrentDelay = 20; // ms delay between motor movements to prevent over-current
 
 // Prototypes
-void setServoAngle(uint8_t channel, int angle);
+void setChannelAngle(uint8_t channel, int angle);
+void setServoAngle(uint8_t servo, int angle);
 void delayServicing(unsigned long ms);
 bool pressingCheck(String cmd, int ms);
 void handleGetSettings();
@@ -143,7 +149,7 @@ void handleCommandWeb() {
     int servoIdx = servoNameToIndex(server.arg("motor"));
     int angle = server.arg("value").toInt();
     if (motorNum >= 1 && motorNum <= 8 && angle >= 0 && angle <= 180) {
-      setServoAngle(motorNum - 1, angle); // Convert 1-based to 0-based index
+      setChannelAngle(motorNum - 1, angle); // Convert 1-based to 0-based channel index
       recordInput();
       sendCommandResponse(200, "OK");
     } else if (servoIdx != -1 && angle >= 0 && angle <= 180) {
@@ -579,6 +585,16 @@ void setup() {
     servos[i].setPeriodHertz(50);
     // Map 0-180 to approx 732-2929us
     servos[i].attach(servoPins[i], 732, 2929);
+
+    int nameIdx = servoNameToIndex(servoNames[i]);
+    if (nameIdx >= 0 && nameIdx < 8) {
+      servoChannel[nameIdx] = i;
+    } else {
+      Serial.print(F("Warning: unknown servo name at index "));
+      Serial.print(i);
+      Serial.print(F(": "));
+      Serial.println(servoNames[i]);
+    }
   }
   delay(10);
 
@@ -648,7 +664,8 @@ void loop() {
         else if (strcmp(command_buffer, "subtrim") == 0 || strcmp(command_buffer, "st") == 0) {
           Serial.println("Subtrim values:");
           for (int i = 0; i < 8; i++) {
-            Serial.print("Motor "); Serial.print(i); Serial.print(": ");
+            Serial.print("Motor "); Serial.print(i);
+            Serial.print(" ("); Serial.print(servoNames[i]); Serial.print(", pin "); Serial.print(servoPins[i]); Serial.print("): ");
             if (servoSubtrim[i] >= 0) Serial.print("+");
             Serial.println(servoSubtrim[i]);
           }
@@ -686,13 +703,13 @@ void loop() {
         }
         else if (strncmp(command_buffer, "all ", 4) == 0) {
              if (sscanf(command_buffer + 4, "%d", &angle) == 1) {
-                 for (int i = 0; i < 8; i++) setServoAngle(i, angle);
+                 for (int i = 0; i < 8; i++) setChannelAngle(i, angle);
                  Serial.print("All servos set to "); Serial.println(angle);
              }
         }
         else if (sscanf(command_buffer, "%d %d", &motorNum, &angle) == 2) {
              if (motorNum >= 0 && motorNum < 8) {
-                 setServoAngle(motorNum, angle);
+                 setChannelAngle(motorNum, angle);
                  Serial.print("Servo "); Serial.print(motorNum); Serial.print(" set to "); Serial.println(angle);
              } else {
                  Serial.println("Invalid motor number (0-7)");
@@ -716,11 +733,20 @@ void delayServicing(unsigned long ms) {
 }
 
 // ====== HELPERS ======
-void setServoAngle(uint8_t channel, int angle) {
+void setChannelAngle(uint8_t channel, int angle) {
   if (channel < 8) {
     int adjustedAngle = constrain(angle + servoSubtrim[channel], 0, 180);
     servos[channel].write(adjustedAngle);
     delayServicing(motorCurrentDelay);
+  }
+}
+
+void setServoAngle(uint8_t servo, int angle) {
+  if (servo < 8) {
+    int8_t channel = servoChannel[servo];
+    if (channel >= 0 && channel < 8) {
+      setChannelAngle(channel, angle);
+    }
   }
 }
 
