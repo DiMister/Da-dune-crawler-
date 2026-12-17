@@ -404,41 +404,42 @@ inline void runWalkBackward() {
 
 inline void runTurnLeft() {
   Serial.println(F("TURN LEFT IN PLACE FAST V5"));
+  const int turnDelay = frameDelay + 35;
 
-  if (!pressingCheck("left", frameDelay)) return;
+  if (!pressingCheck("left", turnDelay)) return;
 
+  // Lift A first so Frame 1 spreads all four legs outward from stand.
   setServoAngle(R3, 143);
   setServoAngle(L4, 148);
-  if (!pressingCheck("left", frameDelay)) return;
+  if (!pressingCheck("left", turnDelay)) return;
 
   while (currentCommand == "left") {
-    // Lifted A resets for a left turn. Grounded B twists the body left:
-    // the right side pushes forward and the left side pushes backward.
-    setServoAngle(R1, 104);
-    setServoAngle(L2, 110);
-    setServoAngle(L1, 78);
-    setServoAngle(R2, 72);
-    if (!pressingCheck("left", frameDelay)) return;
+    // Wide frame: lifted A resets outward; grounded B twists the body left.
+    setServoAngle(R1, 115);
+    setServoAngle(L2, 115);
+    setServoAngle(L1, 65);
+    setServoAngle(R2, 65);
+    if (!pressingCheck("left", turnDelay)) return;
 
     // A lands and B lifts without pausing the rhythm.
     setServoAngle(R3, 171);
     setServoAngle(L4, 176);
     setServoAngle(L3, 38);
     setServoAngle(R4, 42);
-    if (!pressingCheck("left", frameDelay)) return;
+    if (!pressingCheck("left", turnDelay)) return;
 
-    // Lifted B resets; grounded A completes the same leftward twist.
-    setServoAngle(L1, 12);
-    setServoAngle(R2, 14);
-    setServoAngle(R1, 168);
-    setServoAngle(L2, 164);
-    if (!pressingCheck("left", frameDelay)) return;
+    // Inward frame: lifted B resets; grounded A completes the leftward twist.
+    setServoAngle(L1, 25);
+    setServoAngle(R2, 25);
+    setServoAngle(R1, 155);
+    setServoAngle(L2, 155);
+    if (!pressingCheck("left", turnDelay)) return;
 
     setServoAngle(L3, 10);
     setServoAngle(R4, 14);
     setServoAngle(R3, 143);
     setServoAngle(L4, 148);
-    if (!pressingCheck("left", frameDelay)) return;
+    if (!pressingCheck("left", turnDelay)) return;
   }
 
   runStandPose();
@@ -446,38 +447,42 @@ inline void runTurnLeft() {
 
 inline void runTurnRight() {
   Serial.println(F("TURN RIGHT IN PLACE FAST V5"));
-  if (!pressingCheck("right", frameDelay)) return;
+  const int turnDelay = frameDelay + 35;
 
-  setServoAngle(R3, 143);
-  setServoAngle(L4, 148);
-  if (!pressingCheck("right", frameDelay)) return;
+  if (!pressingCheck("right", turnDelay)) return;
+
+  // Lift B first so Frame 1 spreads all four legs outward from stand (mirroring turn left).
+  setServoAngle(L3, 38);
+  setServoAngle(R4, 42);
+  if (!pressingCheck("right", turnDelay)) return;
 
   while (currentCommand == "right") {
-    // Exact opposite of the left turn: grounded B twists the body right.
-    setServoAngle(R1, 168);
-    setServoAngle(L2, 164);
-    setServoAngle(L1, 12);
-    setServoAngle(R2, 14);
-    if (!pressingCheck("right", frameDelay)) return;
+    // Wide frame: lifted B resets outward; grounded A twists the body right.
+    setServoAngle(L1, 65);
+    setServoAngle(R2, 65);
+    setServoAngle(R1, 115);
+    setServoAngle(L2, 115);
+    if (!pressingCheck("right", turnDelay)) return;
+
+    // B lands and A lifts without pausing the rhythm.
+    setServoAngle(L3, 10);
+    setServoAngle(R4, 14);
+    setServoAngle(R3, 143);
+    setServoAngle(L4, 148);
+    if (!pressingCheck("right", turnDelay)) return;
+
+    // Inward frame: lifted A resets; grounded B completes the rightward twist.
+    setServoAngle(R1, 155);
+    setServoAngle(L2, 155);
+    setServoAngle(L1, 25);
+    setServoAngle(R2, 25);
+    if (!pressingCheck("right", turnDelay)) return;
 
     setServoAngle(R3, 171);
     setServoAngle(L4, 176);
     setServoAngle(L3, 38);
     setServoAngle(R4, 42);
-    if (!pressingCheck("right", frameDelay)) return;
-
-    // Grounded A completes the rightward twist while B resets.
-    setServoAngle(L1, 80);
-    setServoAngle(R2, 72);
-    setServoAngle(R1, 100);
-    setServoAngle(L2, 106);
-    if (!pressingCheck("right", frameDelay)) return;
-
-    setServoAngle(L3, 10);
-    setServoAngle(R4, 14);
-    setServoAngle(R3, 143);
-    setServoAngle(L4, 148);
-    if (!pressingCheck("right", frameDelay)) return;
+    if (!pressingCheck("right", turnDelay)) return;
   }
 
   runStandPose();
